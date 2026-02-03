@@ -68,12 +68,12 @@ def get_cash_flow_yfinance(symbol):
                     free_cash_flow = operating_cash_flow - abs(capex)
                     break
         
-        # Format the values
+        # Format the values (as integers without commas)
         if operating_cash_flow is not None:
-            operating_cash_flow = f"{int(operating_cash_flow):,}"
+            operating_cash_flow = f"{int(operating_cash_flow)}"
         
         if free_cash_flow is not None:
-            free_cash_flow = f"{int(free_cash_flow):,}"
+            free_cash_flow = f"{int(free_cash_flow)}"
         
         return operating_cash_flow, free_cash_flow
         
