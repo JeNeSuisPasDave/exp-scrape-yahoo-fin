@@ -12,13 +12,13 @@ import yfinance as yf
 
 def get_cash_flow_yfinance(symbol):
     """
-    Get cash flow data using yfinance library.
+    Get cash flow data and balance sheet data using yfinance library.
     
     Args:
         symbol: Stock ticker symbol
         
     Returns:
-        tuple: (operating_cash_flow, free_cash_flow) or (None, None) if not found
+        tuple: (operating_cash_flow, free_cash_flow, net_income, basic_shares, diluted_shares) or (None, None, None, None, None) if not found
     """
     try:
         # Create ticker object
@@ -29,7 +29,7 @@ def get_cash_flow_yfinance(symbol):
         
         if cash_flow is None or cash_flow.empty:
             print(f"No cash flow data available for {symbol}", file=sys.stderr)
-            return None, None
+            return None, None, None, None, None
         
         # Get the most recent 4 quarters (columns are sorted with most recent first)
         num_quarters = min(4, len(cash_flow.columns))
@@ -75,6 +75,46 @@ def get_cash_flow_yfinance(symbol):
                     free_cash_flow = operating_cash_flow - abs(capex)
                     break
         
+        # Get quarterly income statement for Net Income and share counts
+        income_stmt = ticker.quarterly_income_stmt
+        
+        net_income = None
+        basic_shares = None
+        diluted_shares = None
+        
+        if income_stmt is not None and not income_stmt.empty:
+            # Use the same quarters as cash flow
+            income_quarters = income_stmt.columns[:num_quarters]
+            
+            # Look for Net Income Common Stockholders
+            net_income_labels = ['Net Income Common Stockholders', 'Net Income', 
+                                'NetIncomeCommonStockholders', 'Net Income Available To Common Shareholders']
+            
+            for label in net_income_labels:
+                if label in income_stmt.index:
+                    net_income = income_stmt.loc[label, income_quarters].sum()
+                    break
+            
+            # Look for Basic Average Shares
+            basic_shares_labels = ['Basic Average Shares', 'BasicAverageShares', 
+                                  'Ordinary Shares Number', 'Share Issued']
+            
+            for label in basic_shares_labels:
+                if label in income_stmt.index:
+                    # For share counts, take the most recent quarter (not sum)
+                    basic_shares = income_stmt.loc[label, income_quarters[0]]
+                    break
+            
+            # Look for Diluted Average Shares
+            diluted_shares_labels = ['Diluted Average Shares', 'DilutedAverageShares',
+                                    'Diluted NI Available to Com Stockholders']
+            
+            for label in diluted_shares_labels:
+                if label in income_stmt.index:
+                    # For share counts, take the most recent quarter (not sum)
+                    diluted_shares = income_stmt.loc[label, income_quarters[0]]
+                    break
+        
         # Format the values (as integers without commas)
         if operating_cash_flow is not None:
             operating_cash_flow = f"{int(operating_cash_flow)}"
@@ -82,16 +122,25 @@ def get_cash_flow_yfinance(symbol):
         if free_cash_flow is not None:
             free_cash_flow = f"{int(free_cash_flow)}"
         
-        return operating_cash_flow, free_cash_flow
+        if net_income is not None:
+            net_income = f"{int(net_income)}"
+        
+        if basic_shares is not None:
+            basic_shares = f"{int(basic_shares)}"
+        
+        if diluted_shares is not None:
+            diluted_shares = f"{int(diluted_shares)}"
+        
+        return operating_cash_flow, free_cash_flow, net_income, basic_shares, diluted_shares
         
     except Exception as e:
         print(f"Error retrieving data: {e}", file=sys.stderr)
-        return None, None
+        return None, None, None, None, None
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Get TTM Operating Cash Flow and Free Cash Flow from Yahoo Finance using yfinance'
+        description='Get TTM Operating Cash Flow, Free Cash Flow, Net Income, and Share counts from Yahoo Finance using yfinance'
     )
     parser.add_argument('symbol', help='Stock ticker symbol (e.g., AAPL, MSFT)')
     
@@ -99,18 +148,21 @@ def main():
     symbol = args.symbol.upper()
     
     # Get the data
-    operating_cf, free_cf = get_cash_flow_yfinance(symbol)
+    operating_cf, free_cf, net_income, basic_shares, diluted_shares = get_cash_flow_yfinance(symbol)
     
     # Output in CSV format
-    print("Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM)")
+    print("Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM),Net Income Common Stockholders (TTM),Basic Average Shares,Diluted Average Shares")
     
     ocf_value = operating_cf if operating_cf else "N/A"
     fcf_value = free_cf if free_cf else "N/A"
+    ni_value = net_income if net_income else "N/A"
+    basic_value = basic_shares if basic_shares else "N/A"
+    diluted_value = diluted_shares if diluted_shares else "N/A"
     
-    print(f"{symbol},{ocf_value},{fcf_value}")
+    print(f"{symbol},{ocf_value},{fcf_value},{ni_value},{basic_value},{diluted_value}")
     
     # Exit with error code if data not found
-    if not operating_cf and not free_cf:
+    if not operating_cf and not free_cf and not net_income:
         sys.exit(1)
 
 
