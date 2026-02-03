@@ -23,12 +23,31 @@ def scrape_cash_flow(symbol):
     """
     url = f"https://finance.yahoo.com/quote/{symbol}/cash-flow/"
     
+    # More complete headers to mimic a real browser
     headers = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept-Encoding': 'gzip, deflate, br',
+        'DNT': '1',
+        'Connection': 'keep-alive',
+        'Upgrade-Insecure-Requests': '1',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Cache-Control': 'max-age=0',
     }
     
+    # Create a session to maintain cookies
+    session = requests.Session()
+    session.headers.update(headers)
+    
     try:
-        response = requests.get(url, headers=headers, timeout=10)
+        # First, visit the main page to get cookies
+        session.get('https://finance.yahoo.com/', timeout=10)
+        
+        # Now request the cash flow page
+        response = session.get(url, timeout=10)
         response.raise_for_status()
         
         soup = BeautifulSoup(response.content, 'html.parser')

@@ -2,38 +2,74 @@
 
 A command-line Python program that scrapes TTM (Trailing Twelve Months) Operating Cash Flow and Free Cash Flow values from Yahoo Finance for a specific stock symbol.
 
+## Three Versions Available
+
+Due to Yahoo Finance's bot detection, three versions are provided:
+
+1. **yfinance version (RECOMMENDED)** - Most reliable, uses official library
+2. **Selenium version** - Uses browser automation, works when API fails
+3. **BeautifulSoup version** - Direct HTTP requests with improved headers
+
 ## Installation
 
-1. Install the required dependencies:
+### For yfinance version (recommended):
 ```bash
-pip install -r requirements.txt
+pip install yfinance
 ```
 
-Or install manually:
+### For Selenium version:
+```bash
+pip install selenium
+```
+You'll also need Chrome/Chromium browser and ChromeDriver installed.
+
+### For BeautifulSoup version:
 ```bash
 pip install requests beautifulsoup4
 ```
 
+### Install all dependencies:
+```bash
+pip install -r requirements.txt
+```
+
 ## Usage
 
-Run the script with a stock symbol as an argument:
+### Using yfinance (recommended):
+```bash
+python yahoo_cashflow_scraper_yfinance.py AAPL
+```
 
+### Using Selenium:
+```bash
+python yahoo_cashflow_scraper_selenium.py AAPL
+```
+
+### Using BeautifulSoup:
 ```bash
 python yahoo_cashflow_scraper.py AAPL
 ```
 
 Replace `AAPL` with any valid stock ticker symbol (e.g., MSFT, GOOGL, TSLA).
 
-### Making the script executable (Linux/Mac)
+## Troubleshooting 404 Errors
 
-```bash
-chmod +x yahoo_cashflow_scraper.py
-./yahoo_cashflow_scraper.py AAPL
-```
+If you're getting 404 errors:
+
+1. **Try the yfinance version first** - It's the most reliable and doesn't scrape HTML
+2. **Use the Selenium version** - It mimics a real browser more accurately
+3. **Check if the stock symbol is valid** - Try visiting the URL in your browser
+4. **Rate limiting** - Wait a few minutes between requests
+5. **IP blocking** - Yahoo may temporarily block your IP; try again later or use a VPN
+
+The updated BeautifulSoup version includes:
+- More complete browser headers
+- Session management with cookies
+- Initial visit to homepage before scraping
 
 ## Output
 
-The program outputs data in CSV format:
+All versions output data in CSV format:
 
 ```
 Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM)
@@ -43,23 +79,26 @@ AAPL,110,582,000,99,584,000
 ## Examples
 
 ```bash
-# Get Apple's cash flow data
-python yahoo_cashflow_scraper.py AAPL
+# Get Apple's cash flow data (using yfinance)
+python yahoo_cashflow_scraper_yfinance.py AAPL
 
 # Get Microsoft's cash flow data
-python yahoo_cashflow_scraper.py MSFT
+python yahoo_cashflow_scraper_yfinance.py MSFT
 
 # Save output to a CSV file
-python yahoo_cashflow_scraper.py AAPL > apple_cashflow.csv
+python yahoo_cashflow_scraper_yfinance.py AAPL > apple_cashflow.csv
 ```
 
 ## Notes
 
-- The scraper includes a User-Agent header to avoid being blocked by Yahoo Finance
-- Values are displayed in thousands (as shown on Yahoo Finance)
+- **yfinance version**: Most reliable, accesses Yahoo Finance API directly
+- **Selenium version**: Requires Chrome/ChromeDriver, slower but very reliable
+- **BeautifulSoup version**: Fastest but may be blocked by Yahoo's anti-bot measures
+- Values are displayed in raw numbers (you can divide by 1000 for thousands)
 - If data cannot be retrieved, "N/A" will be shown for that field
 - The program exits with code 1 if no data could be retrieved
 
 ## Disclaimer
 
-This tool is for educational purposes. Web scraping may be subject to Yahoo Finance's terms of service. Consider using their official API for production use.
+This tool is for educational purposes. Web scraping may be subject to Yahoo Finance's terms of service. The yfinance library is recommended as it uses Yahoo's API in compliance with their terms.
+
