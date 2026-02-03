@@ -1,0 +1,43 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# top-most EditorConfig file
+#
+root = true
+
+# Unix-style newlines with a newline ending every file
+#
+[*]
+end_of_line = lf
+insert_final_newline = true
+
+# Set default charset
+#
+[*]
+charset = utf-8
+
+# Remove trailing whitespace for code files
+#
+[*.{sh,json,py,h,c,cpp,cs,txt]
+trim_trailing_whitespace = true
+
+# Set default tab style and indentation
+#
+[*]
+indent_style = space
+indent_size = 2
+tab_width = 2
+
+# files with a 4-column indent, indent with spaces
+[*.py]
+indent_size = 4
+tab_width = 4
+
+# Remove trailing whitespace for code files
+#
+[*.{sh,json,py,h,txt]
+trim_trailing_whitespace = true
+
+# Preserve trailing whitespace for markdown files
+#
+[*.md]
+trim_trailing_whitespace = false
