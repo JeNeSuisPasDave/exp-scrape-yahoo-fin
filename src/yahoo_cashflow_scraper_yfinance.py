@@ -24,18 +24,22 @@ def get_cash_flow_yfinance(symbol):
         # Create ticker object
         ticker = yf.Ticker(symbol)
         
-        # Get cash flow statement
-        cash_flow = ticker.cashflow
+        # Get quarterly cash flow statement
+        cash_flow = ticker.quarterly_cashflow
         
         if cash_flow is None or cash_flow.empty:
             print(f"No cash flow data available for {symbol}", file=sys.stderr)
             return None, None
         
+        # Get the most recent 4 quarters (columns are sorted with most recent first)
+        num_quarters = min(4, len(cash_flow.columns))
+        if num_quarters < 4:
+            print(f"Warning: Only {num_quarters} quarters of data available", file=sys.stderr)
+        
+        recent_quarters = cash_flow.columns[:num_quarters]
+        
         operating_cash_flow = None
         free_cash_flow = None
-        
-        # The most recent column is typically TTM or the most recent period
-        latest_column = cash_flow.columns[0]
         
         # Look for Operating Cash Flow
         # Different possible row names
@@ -44,7 +48,8 @@ def get_cash_flow_yfinance(symbol):
         
         for label in ocf_labels:
             if label in cash_flow.index:
-                operating_cash_flow = cash_flow.loc[label, latest_column]
+                # Sum the most recent 4 quarters
+                operating_cash_flow = cash_flow.loc[label, recent_quarters].sum()
                 break
         
         # Look for Free Cash Flow
@@ -52,7 +57,8 @@ def get_cash_flow_yfinance(symbol):
         
         for label in fcf_labels:
             if label in cash_flow.index:
-                free_cash_flow = cash_flow.loc[label, latest_column]
+                # Sum the most recent 4 quarters
+                free_cash_flow = cash_flow.loc[label, recent_quarters].sum()
                 break
         
         # If Free Cash Flow is not directly available, calculate it
@@ -62,7 +68,8 @@ def get_cash_flow_yfinance(symbol):
                            'CapitalExpenditure', 'CapEx']
             for label in capex_labels:
                 if label in cash_flow.index:
-                    capex = cash_flow.loc[label, latest_column]
+                    # Sum the capital expenditures for the 4 quarters
+                    capex = cash_flow.loc[label, recent_quarters].sum()
                     # Capital Expenditure is usually negative, but sometimes stored as positive
                     # Free Cash Flow = OCF - |CapEx|
                     free_cash_flow = operating_cash_flow - abs(capex)
