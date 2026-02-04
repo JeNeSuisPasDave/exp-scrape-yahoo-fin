@@ -9,6 +9,8 @@
 # -------------------------------------------------------
 # Miscellaneous stuff
 
+trash/
+
 # Apple detrius
 #
 .DS_Store

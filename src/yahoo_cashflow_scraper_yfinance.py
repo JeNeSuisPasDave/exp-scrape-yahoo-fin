@@ -3,10 +3,13 @@
 Yahoo Finance Cash Flow Scraper (yfinance version)
 Scrapes TTM Operating Cash Flow and Free Cash Flow for a given stock symbol.
 Uses the yfinance library for reliable data access.
+Supports single symbol or multiple symbols from a file.
 """
 
 import sys
 import argparse
+import time
+import os
 import yfinance as yf
 
 
@@ -34,7 +37,7 @@ def get_cash_flow_yfinance(symbol):
         # Get the most recent 4 quarters (columns are sorted with most recent first)
         num_quarters = min(4, len(cash_flow.columns))
         if num_quarters < 4:
-            print(f"Warning: Only {num_quarters} quarters of data available", file=sys.stderr)
+            print(f"Warning: Only {num_quarters} quarters of data available for {symbol}", file=sys.stderr)
         
         recent_quarters = cash_flow.columns[:num_quarters]
         
@@ -134,36 +137,75 @@ def get_cash_flow_yfinance(symbol):
         return operating_cash_flow, free_cash_flow, net_income, basic_shares, diluted_shares
         
     except Exception as e:
-        print(f"Error retrieving data: {e}", file=sys.stderr)
+        print(f"Error retrieving data for {symbol}: {e}", file=sys.stderr)
         return None, None, None, None, None
+
+
+def read_symbols_from_file(filepath):
+    """
+    Read stock symbols from a file (one symbol per line).
+    
+    Args:
+        filepath: Path to file containing stock symbols
+        
+    Returns:
+        list: List of stock symbols
+    """
+    symbols = []
+    try:
+        with open(filepath, 'r') as f:
+            for line in f:
+                symbol = line.strip()
+                # Skip empty lines and comments
+                if symbol and not symbol.startswith('#'):
+                    symbols.append(symbol.upper())
+        return symbols
+    except FileNotFoundError:
+        print(f"Error: File '{filepath}' not found", file=sys.stderr)
+        sys.exit(1)
+    except Exception as e:
+        print(f"Error reading file '{filepath}': {e}", file=sys.stderr)
+        sys.exit(1)
 
 
 def main():
     parser = argparse.ArgumentParser(
         description='Get TTM Operating Cash Flow, Free Cash Flow, Net Income, and Share counts from Yahoo Finance using yfinance'
     )
-    parser.add_argument('symbol', help='Stock ticker symbol (e.g., AAPL, MSFT)')
+    parser.add_argument('input', help='Stock ticker symbol (e.g., AAPL) or path to file containing list of symbols')
+    parser.add_argument('-d', '--delay', type=float, default=0, 
+                       help='Seconds to wait between fetching data for each symbol (default: 0)')
     
     args = parser.parse_args()
-    symbol = args.symbol.upper()
     
-    # Get the data
-    operating_cf, free_cf, net_income, basic_shares, diluted_shares = get_cash_flow_yfinance(symbol)
+    # Determine if input is a file or a single symbol
+    symbols = []
+    if os.path.isfile(args.input):
+        symbols = read_symbols_from_file(args.input)
+        if not symbols:
+            print("Error: No valid symbols found in file", file=sys.stderr)
+            sys.exit(1)
+    else:
+        symbols = [args.input.upper()]
     
-    # Output in CSV format
+    # Print CSV header
     print("Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM),Net Income Common Stockholders (TTM),Basic Average Shares,Diluted Average Shares")
     
-    ocf_value = operating_cf if operating_cf else "N/A"
-    fcf_value = free_cf if free_cf else "N/A"
-    ni_value = net_income if net_income else "N/A"
-    basic_value = basic_shares if basic_shares else "N/A"
-    diluted_value = diluted_shares if diluted_shares else "N/A"
-    
-    print(f"{symbol},{ocf_value},{fcf_value},{ni_value},{basic_value},{diluted_value}")
-    
-    # Exit with error code if data not found
-    if not operating_cf and not free_cf and not net_income:
-        sys.exit(1)
+    # Fetch data for each symbol
+    for i, symbol in enumerate(symbols):
+        operating_cf, free_cf, net_income, basic_shares, diluted_shares = get_cash_flow_yfinance(symbol)
+        
+        ocf_value = operating_cf if operating_cf else "N/A"
+        fcf_value = free_cf if free_cf else "N/A"
+        ni_value = net_income if net_income else "N/A"
+        basic_value = basic_shares if basic_shares else "N/A"
+        diluted_value = diluted_shares if diluted_shares else "N/A"
+        
+        print(f"{symbol},{ocf_value},{fcf_value},{ni_value},{basic_value},{diluted_value}")
+        
+        # Wait between requests if delay is specified and not the last symbol
+        if args.delay > 0 and i < len(symbols) - 1:
+            time.sleep(args.delay)
 
 
 if __name__ == "__main__":

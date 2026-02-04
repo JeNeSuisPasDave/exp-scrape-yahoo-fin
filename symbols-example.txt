@@ -1,0 +1,8 @@
+# Sample stock symbols file
+# One symbol per line, comments start with #
+
+AAPL
+MSFT
+GOOGL
+AMZN
+TSLA

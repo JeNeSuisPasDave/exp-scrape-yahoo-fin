@@ -98,3 +98,79 @@ TXT
 Readme
 Document · MD 
 
+That worked.
+
+Instead of fetching the most recent values, can you sum the values from the most recent 4 quarters?
+5:11 PM
+
+Perfect! I've updated the script to sum the values from the most recent 4 quarters instead of using a single TTM value. The changes include:
+
+    Switched from ticker.cashflow (annual) to ticker.quarterly_cashflow (quarterly data)
+    Selects the 4 most recent quarters
+    Sums the Operating Cash Flow and Free Cash Flow values across those 4 quarters
+    Includes a warning if fewer than 4 quarters of data are available
+
+This gives you a true trailing twelve months (TTM) calculation by summing the last 4 quarters.
+Yahoo cashflow scraper yfinance
+PY 
+
+That worked.
+
+Now, please add these data values from the balance sheet:"Net Income Common Stockholders", "Basic Average Shares", "Diluted Average Shares". The
+5:40 PM
+
+Done! I've added the three new fields from the income statement:
+
+    Net Income Common Stockholders - summed over the most recent 4 quarters (TTM)
+    Basic Average Shares - taken from the most recent quarter (not summed, as share counts are point-in-time values)
+    Diluted Average Shares - taken from the most recent quarter
+
+The CSV output now includes all five data points:
+
+Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM),Net Income Common Stockholders (TTM),Basic Average Shares,Diluted Average Shares
+
+Yahoo cashflow scraper yfinance
+PY 
+
+That worked.
+
+Now I want to provide an option to fetch data for multiple stock symbols. If the user supplies just a stock symbol on the command line, then fetch data for just that symbol. If the user supplies a file path on the command line, then read a list of stock symbols from the file and fetch the data for each symbol. There should also be an option to specify the number of seconds to wait between fetching data for each stock symbol.
+5:50 PM
+
+Now let me create a sample symbols file for testing:
+
+Now let me update the README:
+
+Now let me copy all files to the outputs directory:
+
+Perfect! I've updated the script with multi-symbol support. Here's what's new:
+
+Key Features:
+
+    Single symbol mode: python yahoo_cashflow_scraper_yfinance.py AAPL
+    Multi-symbol mode: python yahoo_cashflow_scraper_yfinance.py symbols.txt
+    Delay option: python yahoo_cashflow_scraper_yfinance.py symbols.txt --delay 2
+
+How it works:
+
+    The script automatically detects if the input is a file or a stock symbol
+    If it's a file, it reads one symbol per line (supports comments starting with #)
+    The --delay or -d option lets you specify seconds to wait between requests (useful to avoid rate limiting)
+    All results are output in CSV format with a single header row
+
+Example symbols.txt file format:
+
+AAPL
+MSFT
+GOOGL
+# This is a comment
+AMZN
+
+The delay feature is particularly useful when fetching data for many symbols to avoid overwhelming Yahoo's servers.
+Yahoo cashflow scraper yfinance
+PY 
+Symbols
+TXT 
+Readme
+Document · MD 
+
