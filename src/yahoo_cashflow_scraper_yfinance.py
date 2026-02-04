@@ -189,7 +189,7 @@ def main():
         symbols = [args.input.upper()]
     
     # Print CSV header
-    print("Symbol,Operating Cash Flow (TTM),Free Cash Flow (TTM),Net Income Common Stockholders (TTM),Basic Average Shares,Diluted Average Shares")
+    print("Symbol,Basic Average Shares,Diluted Average Shares,Net Income Common Stockholders (TTM),Operating Cash Flow (TTM),Free Cash Flow (TTM)")
     
     # Fetch data for each symbol
     for i, symbol in enumerate(symbols):
@@ -201,7 +201,7 @@ def main():
         basic_value = basic_shares if basic_shares else "N/A"
         diluted_value = diluted_shares if diluted_shares else "N/A"
         
-        print(f"{symbol},{ocf_value},{fcf_value},{ni_value},{basic_value},{diluted_value}")
+        print(f"{symbol},{basic_value},{diluted_value},{ni_value},{ocf_value},{fcf_value}")
         
         # Wait between requests if delay is specified and not the last symbol
         if args.delay > 0 and i < len(symbols) - 1:
